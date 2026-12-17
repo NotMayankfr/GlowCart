@@ -251,19 +251,31 @@ body {
     transition: transform 0.4s cubic-bezier(0.22, 1.5, 0.36, 1), background 0.2s, box-shadow 0.2s;
 }
 
-/* 2. Main Navigation Header */
+/* 2. Main Navigation Header + Frosted Scroll Morph */
 .main-header {
     background: var(--bg-surface);
     border-bottom: 1px solid var(--border-color);
     position: sticky;
     top: 0;
     z-index: 1000;
-    transition: box-shadow 0.25s ease, background-color 0.25s ease;
-    backdrop-filter: blur(12px);
+    transition: box-shadow 0.32s var(--ease-out-expo), background-color 0.32s ease, border-color 0.32s ease;
 }
 
 .main-header.scrolled {
-    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 12px 34px rgba(24, 12, 28, 0.09);
+}
+
+:root[data-theme="dark"] .main-header.scrolled {
+    background: rgba(22, 17, 28, 0.86);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+}
+
+.main-header.scrolled .header-inner {
+    padding-top: 8px;
+    padding-bottom: 8px;
 }
 
 .header-inner {
@@ -274,6 +286,7 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+    transition: padding 0.3s var(--ease-out-expo);
 }
 
 .brand-logo {
@@ -312,109 +325,189 @@ body {
     line-height: 1;
 }
 
-/* Expandable Search Bar (Transition #8) */
+/* Command-Spotlight Search Experience (Search 2.0) */
+.search-spotlight-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(14, 10, 20, 0.42);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    z-index: 990;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+    pointer-events: none;
+}
+
+.search-spotlight-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
 .search-container {
-    flex: 1 1 240px;
-    max-width: 340px;
+    flex: 1 1 220px;
+    max-width: 305px;
     position: relative;
     display: flex;
     align-items: center;
-    transition: max-width 0.42s cubic-bezier(0.22, 1, 0.36, 1), flex-grow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 1020;
+    transition: max-width 0.46s cubic-bezier(0.22, 1.12, 0.36, 1), flex-grow 0.46s cubic-bezier(0.22, 1.12, 0.36, 1), transform 0.35s var(--ease-out-expo);
 }
 
 .search-container.is-expanded,
 .search-container:focus-within {
-    flex-grow: 1.5;
-    max-width: 540px;
+    flex-grow: 2.2;
+    max-width: 590px;
+    transform: scale(1.015);
+}
+
+.search-glow-ring {
+    position: absolute;
+    inset: -2px;
+    border-radius: 999px;
+    background: linear-gradient(120deg, var(--primary), #a855f7, #ec4899, var(--primary));
+    background-size: 220% 220%;
+    opacity: 0;
+    filter: blur(6px);
+    pointer-events: none;
+    transition: opacity 0.32s ease;
+    animation: spotlightHaloFlow 3.5s linear infinite;
+}
+
+.search-container:focus-within .search-glow-ring {
+    opacity: 0.42;
+}
+
+@keyframes spotlightHaloFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
 }
 
 .search-icon {
     position: absolute;
-    left: 14px;
+    left: 15px;
     color: var(--text-muted);
     pointer-events: none;
-    transition: color 0.25s ease, transform 0.25s var(--spring-bounce);
+    z-index: 2;
+    transition: color 0.25s ease, transform 0.35s var(--spring-bounce);
 }
 
 .search-container:focus-within .search-icon {
     color: var(--primary);
-    transform: scale(1.1);
+    transform: scale(1.16) rotate(-6deg);
 }
 
 .search-container input {
+    position: relative;
+    z-index: 1;
     width: 100%;
-    padding: 10px 62px 10px 40px;
-    border-radius: var(--radius-lg);
+    padding: 10px 62px 10px 42px;
+    border-radius: 999px;
     border: 1px solid var(--border-strong);
     background: var(--bg-elevated);
     color: var(--text-primary);
     font-size: 0.86rem;
     font-family: inherit;
     outline: none;
-    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .search-container input::placeholder {
     color: var(--text-muted);
+    transition: opacity 0.25s ease;
+}
+
+.search-container input.placeholder-fading::placeholder {
+    opacity: 0.2;
 }
 
 .search-container input:focus {
     background: var(--bg-surface);
     border-color: var(--primary);
-    box-shadow: 0 0 0 4px var(--primary-glow), 0 8px 24px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 0 0 3px var(--primary-glow), 0 14px 34px rgba(0, 0, 0, 0.14);
 }
 
 .search-shortcut-kbd {
     position: absolute;
-    right: 12px;
+    right: 13px;
+    z-index: 2;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
     color: var(--text-muted);
     font-family: inherit;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     font-weight: 700;
     padding: 2px 7px;
-    border-radius: 5px;
+    border-radius: 6px;
     pointer-events: none;
     transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-.search-container:focus-within .search-shortcut-kbd,
 .search-container.has-query .search-shortcut-kbd {
     opacity: 0;
-    transform: scale(0.8);
+    transform: scale(0.75);
 }
 
 .search-clear-btn {
     position: absolute;
-    right: 12px;
-    background: none;
-    border: none;
-    font-size: 1.25rem;
+    right: 13px;
+    z-index: 2;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 1rem;
     color: var(--text-muted);
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     line-height: 1;
+    transition: background 0.18s, color 0.18s, transform 0.2s;
 }
 
-/* Instant Search Dropdown */
+.search-clear-btn:hover {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+    transform: scale(1.1);
+}
+
+/* Header Action Dimming when Search Spotlight Active */
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    transition: opacity 0.28s ease;
+}
+
+.header-actions.search-dimmed {
+    opacity: 0.58;
+}
+
+/* Spotlight Search Dropdown */
 .search-dropdown {
     position: absolute;
-    top: calc(100% + 8px);
+    top: calc(100% + 10px);
     left: 0;
     right: 0;
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: var(--shadow-lift);
-    padding: 8px;
+    padding: 12px;
     z-index: 1200;
-    max-height: 360px;
+    max-height: 440px;
     overflow-y: auto;
     opacity: 0;
     visibility: hidden;
     transform-origin: top center;
-    transform: translateY(-6px) scale(0.97);
-    transition: opacity 0.22s ease, transform 0.28s var(--ease-out-expo), visibility 0.22s;
+    transform: translateY(-10px) scale(0.96);
+    transition: opacity 0.24s ease, transform 0.34s var(--spring-bounce), visibility 0.24s;
 }
 
 .search-dropdown.open {
@@ -423,26 +516,79 @@ body {
     transform: translateY(0) scale(1);
 }
 
+.search-section-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    padding: 4px 6px 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.search-chips-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    padding: 2px 4px 10px;
+}
+
+.search-trend-chip {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.77rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.22s var(--spring-bounce);
+}
+
+.search-trend-chip:hover {
+    background: var(--bg-soft-pink);
+    border-color: var(--primary);
+    color: var(--primary-dark);
+    transform: translateY(-2px);
+}
+
 .search-result-row {
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 8px 10px;
-    border-radius: 10px;
+    border-radius: 11px;
     cursor: pointer;
-    transition: background 0.16s ease;
+    transition: background 0.16s ease, transform 0.16s ease;
+    animation: searchRowSlideIn 0.28s var(--ease-out-expo) both;
 }
 
-.search-result-row:hover {
+@keyframes searchRowSlideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.search-result-row:hover,
+.search-result-row[aria-selected="true"] {
     background: var(--bg-soft-pink);
 }
 
 .search-result-row img {
-    width: 40px;
-    height: 40px;
-    border-radius: 8px;
+    width: 44px;
+    height: 44px;
+    border-radius: 9px;
     object-fit: cover;
     flex-shrink: 0;
+    border: 1px solid var(--border-light);
 }
 
 .search-result-meta {
@@ -459,9 +605,23 @@ body {
     text-overflow: ellipsis;
 }
 
+.search-hl {
+    background: rgba(252, 39, 121, 0.18);
+    color: var(--primary-dark);
+    border-radius: 3px;
+    padding: 0 2px;
+}
+
 .search-result-sub {
     font-size: 0.72rem;
     color: var(--text-muted);
+}
+
+.search-result-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
 .search-result-price {
@@ -470,12 +630,48 @@ body {
     color: var(--primary-dark);
 }
 
-/* Header Action Buttons */
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
+.search-quick-add {
+    background: var(--bg-surface);
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s var(--spring-bounce);
+}
+
+.search-quick-add:hover {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.search-footer-action {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-light);
+}
+
+.search-view-all-btn {
+    width: 100%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    color: var(--heading-color);
+    padding: 9px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.search-view-all-btn:hover {
+    background: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
 }
 
 .nav-action-link,
@@ -1231,6 +1427,28 @@ body {
     display: none;
 }
 
+.carousel-progress-track {
+    display: block;
+    width: 100%;
+    height: 5px;
+    min-height: 5px;
+    background: var(--border-color);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+}
+
+.carousel-progress-thumb {
+    display: block;
+    width: 28%;
+    height: 5px;
+    min-height: 5px;
+    background: linear-gradient(90deg, var(--primary), #a855f7);
+    border-radius: 999px;
+    transform: translateX(0%);
+    transition: transform 0.12s ease-out;
+}
+
 .bestseller-card {
     flex: 0 0 254px;
     transform-style: preserve-3d;
@@ -1397,7 +1615,21 @@ body {
     100% { transform: translateX(100%); }
 }
 
-/* Always visible by default so NO scroll/threshold bug can ever hide the catalog! */
+/* Fail-Safe Scroll Choreography for Product Cards & Steals */
+.steal-card.scroll-wait {
+    opacity: 0;
+    transform: perspective(800px) rotateX(10deg) translateY(28px) scale(0.95);
+    filter: blur(3px);
+}
+
+.steal-card {
+    transition: opacity 0.62s var(--ease-out-expo),
+                transform 0.65s cubic-bezier(0.22, 1.2, 0.36, 1),
+                filter 0.45s ease,
+                box-shadow 0.25s ease,
+                border-color 0.25s ease;
+}
+
 .product-item-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-color);
@@ -1409,7 +1641,18 @@ body {
     cursor: pointer;
     opacity: 1;
     transform-style: preserve-3d;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+    transition: opacity 0.56s var(--ease-out-expo),
+                transform 0.58s cubic-bezier(0.22, 1.18, 0.36, 1),
+                filter 0.45s ease,
+                box-shadow 0.25s ease,
+                border-color 0.25s ease;
+}
+
+.product-item-card.scroll-wait {
+    opacity: 0;
+    transform: translateY(34px) scale(0.94);
+    filter: blur(4px);
+    pointer-events: none;
 }
 
 .product-item-card::after {
@@ -2783,30 +3026,54 @@ body {
     color: var(--primary);
 }
 
-/* Section Scroll Reveals (Headers & Small Sections Only) */
+/* Section Scroll Reveals + Accent Line Draw */
 .reveal-on-scroll {
     opacity: 0;
-    transform: translateY(22px);
-    transition: opacity 0.65s var(--ease-out-expo), transform 0.65s var(--ease-out-expo);
+    transform: translateY(24px);
+    filter: blur(3px);
+    transition: opacity 0.7s var(--ease-out-expo), transform 0.7s var(--ease-out-expo), filter 0.5s ease;
 }
 
 .reveal-on-scroll.is-revealed {
     opacity: 1;
     transform: translateY(0);
+    filter: blur(0);
 }
 
-/* Floating Back to Top Button */
+.section-title {
+    position: relative;
+    display: inline-block;
+}
+
+.reveal-on-scroll .section-title::after {
+    content: '';
+    display: block;
+    width: 48px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary), #a855f7);
+    border-radius: 2px;
+    margin-top: 6px;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.65s var(--ease-out-expo) 0.15s;
+}
+
+.reveal-on-scroll.is-revealed .section-title::after {
+    transform: scaleX(1);
+}
+
+/* Floating Back to Top Button with Circular Scroll Progress Ring */
 .back-to-top {
     position: fixed;
     bottom: 26px;
     right: 26px;
-    width: 46px;
-    height: 46px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
-    background: var(--primary);
-    color: #ffffff;
+    background: var(--bg-surface);
+    color: var(--primary);
     border: none;
-    box-shadow: 0 4px 18px var(--primary-glow);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -2822,6 +3089,36 @@ body {
     opacity: 1;
     visibility: visible;
     transform: translateY(0) scale(1);
+}
+
+.back-to-top:hover {
+    color: #ffffff;
+    background: var(--primary);
+}
+
+.back-top-ring-svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+    pointer-events: none;
+}
+
+.back-top-ring-bg {
+    stroke: var(--border-color);
+}
+
+.back-top-ring-progress {
+    stroke: var(--primary);
+    transition: stroke-dashoffset 0.08s linear, stroke 0.2s;
+}
+
+.back-to-top:hover .back-top-ring-progress {
+    stroke: #ffffff;
+}
+
+.back-top-arrow {
+    position: relative;
+    z-index: 2;
 }
 
 /* AI Advisor Modal */

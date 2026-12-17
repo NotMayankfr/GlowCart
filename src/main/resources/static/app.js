@@ -566,16 +566,23 @@ function initVelocityTilt() {
 }
 
 // ----------------------------------------------------
-// 19. Bestseller Carousel 3D Depth + Horizontal Drag
+// 19. Bestseller Carousel 3D Depth + Progress + Drag
 // ----------------------------------------------------
 function initCarouselDepthAndDrag() {
     const track = document.getElementById('bestsellerCarousel');
+    const progThumb = document.getElementById('carouselProgressThumb');
     if (!track) return;
 
     let rafId = null;
     const updateDepth = () => {
         const trackRect = track.getBoundingClientRect();
         const center = trackRect.left + trackRect.width / 2;
+
+        if (progThumb) {
+            const maxScroll = Math.max(1, track.scrollWidth - track.clientWidth);
+            const pct = Math.min(1, Math.max(0, track.scrollLeft / maxScroll));
+            progThumb.style.transform = `translateX(${pct * 257}%)`;
+        }
 
         track.querySelectorAll('.bestseller-card').forEach(card => {
             const rect = card.getBoundingClientRect();
@@ -639,25 +646,125 @@ function initCarouselDepthAndDrag() {
 }
 
 // ----------------------------------------------------
-// Scroll Header, Progress Bar & Safe Section Reveals
+// Scroll Header, Parallax, Ring Progress & Fail-Safe Wave Reveals
 // ----------------------------------------------------
+let cardWaveObserver = null;
+
+function revealCardElement(el, delayMs = 0) {
+    if (!el || !el.classList.contains('scroll-wait')) return;
+    el.style.transitionDelay = delayMs > 0 ? `${delayMs}ms` : '';
+    el.classList.remove('scroll-wait');
+    setTimeout(() => {
+        el.style.transitionDelay = '';
+    }, delayMs + 620);
+}
+
+function sweepVisibleScrollItems() {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const waiting = document.querySelectorAll('.product-item-card.scroll-wait, .steal-card.scroll-wait');
+    let waveIdx = 0;
+    waiting.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= vh + 95) {
+            revealCardElement(el, (waveIdx % 4) * 48);
+            waveIdx++;
+        }
+    });
+}
+
+function setupScrollChoreography(cardsNodeList, initialStaggerVisible = true) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+        cardsNodeList.forEach(el => el.classList.remove('scroll-wait'));
+        return;
+    }
+
+    if (!cardWaveObserver && typeof IntersectionObserver !== 'undefined') {
+        cardWaveObserver = new IntersectionObserver((entries) => {
+            let batchCol = 0;
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    revealCardElement(entry.target, (batchCol % 4) * 48);
+                    batchCol++;
+                    cardWaveObserver.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.01,
+            rootMargin: '90px 0px -10px 0px'
+        });
+    }
+
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    let visibleIdx = 0;
+
+    cardsNodeList.forEach(card => {
+        const rect = card.getBoundingClientRect();
+        if (rect.top <= vh + 60) {
+            if (initialStaggerVisible && visibleIdx < 16) {
+                card.classList.add('scroll-wait');
+                requestAnimationFrame(() => {
+                    revealCardElement(card, (visibleIdx % 4) * 45);
+                });
+                visibleIdx++;
+            } else {
+                card.classList.remove('scroll-wait');
+            }
+        } else {
+            card.classList.add('scroll-wait');
+            if (cardWaveObserver) cardWaveObserver.observe(card);
+        }
+    });
+}
+
 function initScrollHeaderAndAnimations() {
     const header = document.getElementById('mainHeader');
     const progressBar = document.getElementById('scrollProgressBar');
     const backToTopBtn = document.getElementById('backToTopBtn');
+    const backRingProgress = document.getElementById('backTopRingProgress');
+    const orb1 = document.querySelector('.hero-ambient-orb.orb-1');
+    const orb2 = document.querySelector('.hero-ambient-orb.orb-2');
+    const heroContent = document.querySelector('.hero-slide-content');
+    const heroDecor = document.querySelector('.hero-slide-decor');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const RING_CIRC = 131.95;
 
-    const onScroll = () => {
+    let scrollRaf = null;
+    const onScrollFrame = () => {
         const winScroll = document.documentElement.scrollTop || document.body.scrollTop;
         const totalHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-        const scrolled = totalHeight > 0 ? (winScroll / totalHeight) * 100 : 0;
+        const scrolledPct = totalHeight > 0 ? Math.min(100, Math.max(0, (winScroll / totalHeight) * 100)) : 0;
 
         if (header) header.classList.toggle('scrolled', winScroll > 20);
-        if (progressBar) progressBar.style.width = `${scrolled}%`;
+        if (progressBar) progressBar.style.width = `${scrolledPct}%`;
         if (backToTopBtn) backToTopBtn.classList.toggle('visible', winScroll > 320);
+        if (backRingProgress) {
+            backRingProgress.style.strokeDashoffset = String(RING_CIRC * (1 - scrolledPct / 100));
+        }
+
+        // Multi-layer Hero Parallax
+        if (!reduced && winScroll <= 700) {
+            const clamped = Math.min(winScroll, 620);
+            if (orb1) orb1.style.transform = `translate3d(0, ${-clamped * 0.22}px, 0)`;
+            if (orb2) orb2.style.transform = `translate3d(0, ${clamped * 0.16}px, 0)`;
+            if (heroContent) {
+                heroContent.style.transform = `translate3d(0, ${clamped * 0.1}px, 0)`;
+                heroContent.style.opacity = String(Math.max(0.28, 1 - clamped / 580));
+            }
+            if (heroDecor) {
+                heroDecor.style.transform = `translate3d(0, ${clamped * 0.05}px, 0)`;
+            }
+        }
+
+        // Fail-safe scroll sweep so no card can ever stay stuck invisible
+        sweepVisibleScrollItems();
     };
 
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    window.addEventListener('scroll', () => {
+        if (scrollRaf) cancelAnimationFrame(scrollRaf);
+        scrollRaf = requestAnimationFrame(onScrollFrame);
+    }, { passive: true });
+    onScrollFrame();
 
     if (backToTopBtn) {
         backToTopBtn.addEventListener('click', () => {
@@ -681,12 +788,17 @@ function initScrollHeaderAndAnimations() {
         });
     }, {
         threshold: 0.01,
-        rootMargin: '80px 0px 80px 0px'
+        rootMargin: '80px 0px -10px 0px'
     });
 
     document.querySelectorAll('.reveal-on-scroll').forEach(el => {
         sectionObserver.observe(el);
     });
+
+    // Diagonal Cascade Choreography for the 6 Department Steal Cards
+    const stealCards = Array.from(document.querySelectorAll('.steal-card'));
+    setupScrollChoreography(stealCards, true);
+    setTimeout(sweepVisibleScrollItems, 120);
 }
 
 // ----------------------------------------------------
@@ -748,45 +860,170 @@ function bindUserInteractions() {
         });
     });
 
-    // 4. Search Expand + Live Results Popover + Keyboard '/' shortcut
+    // 4. Command-Spotlight Search Experience (Search 2.0)
     const searchContainer = document.getElementById('searchContainer');
     const searchInput = document.getElementById('searchInput');
     const clearBtn = document.getElementById('searchClearBtn');
     const searchDropdown = document.getElementById('searchDropdown');
+    const spotlightBackdrop = document.getElementById('searchSpotlightBackdrop');
+    const headerActions = document.querySelector('.header-actions');
+    const searchKbdHint = document.getElementById('searchKbdHint');
+
+    const TRENDING_QUERIES = ['Niacinamide', 'Dior', 'Snail Mucin', 'Olaplex', 'Baccarat Rouge', 'Charlotte Tilbury'];
+    const CONCERN_ACTIVES = ['Hyaluronic', 'SPF50', 'Matte', 'Argan', 'Oud', 'Vitamin C'];
+    const PLACEHOLDER_ROTATION = [
+        'Search "Niacinamide 10%"...',
+        'Search "Charlotte Tilbury"...',
+        'Search "Baccarat Rouge 540"...',
+        'Search "Korean Sunscreen"...',
+        'Search products, brands, actives...'
+    ];
+
+    let activeResultIdx = -1;
+    let placeholderIdx = 0;
+
+    if (searchInput && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setInterval(() => {
+            if (document.activeElement === searchInput || searchInput.value.trim()) return;
+            placeholderIdx = (placeholderIdx + 1) % PLACEHOLDER_ROTATION.length;
+            searchInput.classList.add('placeholder-fading');
+            setTimeout(() => {
+                searchInput.setAttribute('placeholder', PLACEHOLDER_ROTATION[placeholderIdx]);
+                searchInput.classList.remove('placeholder-fading');
+            }, 220);
+        }, 3200);
+    }
+
+    const highlightQueryMatch = (text, q) => {
+        if (!q) return escapeHtml(text);
+        const raw = String(text);
+        const lower = raw.toLowerCase();
+        const qLower = q.toLowerCase();
+        const idx = lower.indexOf(qLower);
+        if (idx === -1) return escapeHtml(raw);
+        return `${escapeHtml(raw.slice(0, idx))}<mark class="search-hl">${escapeHtml(raw.slice(idx, idx + q.length))}</mark>${escapeHtml(raw.slice(idx + q.length))}`;
+    };
+
+    const setSpotlightOpen = (isOpen) => {
+        searchContainer?.classList.toggle('is-expanded', isOpen);
+        spotlightBackdrop?.classList.toggle('open', isOpen);
+        headerActions?.classList.toggle('search-dimmed', isOpen);
+        if (searchKbdHint) {
+            searchKbdHint.textContent = isOpen ? 'Esc' : '/';
+        }
+        if (!isOpen) {
+            searchDropdown?.classList.remove('open');
+            activeResultIdx = -1;
+        }
+    };
 
     const updateSearchDropdown = (val) => {
-        const q = val.toLowerCase().trim();
+        const q = val.trim();
+        const qLower = q.toLowerCase();
+        activeResultIdx = -1;
+
         if (!q) {
-            searchDropdown.classList.remove('open');
-            searchDropdown.innerHTML = '';
+            searchDropdown.innerHTML = `
+                <div class="search-section-label">
+                    <span>Trending Searches</span>
+                    <span>Click to filter</span>
+                </div>
+                <div class="search-chips-wrap">
+                    ${TRENDING_QUERIES.map(tag => `<button type="button" class="search-trend-chip" data-chip-query="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`).join('')}
+                </div>
+                <div class="search-section-label">
+                    <span>Actives &amp; Formulas</span>
+                </div>
+                <div class="search-chips-wrap">
+                    ${CONCERN_ACTIVES.map(tag => `<button type="button" class="search-trend-chip" data-chip-query="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`).join('')}
+                </div>
+            `;
+            searchDropdown.querySelectorAll('.search-trend-chip').forEach(chip => {
+                chip.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const chipQ = chip.dataset.chipQuery;
+                    searchInput.value = chipQ;
+                    clearBtn.style.display = 'flex';
+                    searchContainer.classList.add('has-query');
+                    updateSearchDropdown(chipQ);
+                    applyAllFilters(false);
+                    searchInput.focus();
+                });
+            });
+            searchDropdown.classList.add('open');
             return;
         }
-        const matches = ALL_PRODUCTS.filter(p =>
-            p.name.toLowerCase().includes(q) ||
-            p.brand.toLowerCase().includes(q) ||
-            p.category.toLowerCase().includes(q) ||
-            p.actives.toLowerCase().includes(q)
-        ).slice(0, 6);
 
-        if (matches.length === 0) {
-            searchDropdown.innerHTML = `<div style="padding:12px; font-size:0.82rem; color:var(--text-muted); text-align:center;">No matches found for "${escapeHtml(q)}"</div>`;
-        } else {
-            searchDropdown.innerHTML = matches.map(p => `
-                <div class="search-result-row" data-pid="${p.id}">
-                    <img src="${p.image}" alt="${escapeHtml(p.name)}">
-                    <div class="search-result-meta">
-                        <div class="search-result-name">${escapeHtml(p.name)}</div>
-                        <div class="search-result-sub">${escapeHtml(p.brand)} &bull; ${escapeHtml(p.category)}</div>
-                    </div>
-                    <div class="search-result-price">&#8377;${p.price.toLocaleString('en-IN')}</div>
+        const allMatches = ALL_PRODUCTS.filter(p =>
+            p.name.toLowerCase().includes(qLower) ||
+            p.brand.toLowerCase().includes(qLower) ||
+            p.category.toLowerCase().includes(qLower) ||
+            p.actives.toLowerCase().includes(qLower)
+        );
+        const topMatches = allMatches.slice(0, 6);
+
+        if (topMatches.length === 0) {
+            searchDropdown.innerHTML = `
+                <div style="padding:18px 12px; font-size:0.84rem; color:var(--text-muted); text-align:center;">
+                    No beauty formulations found for "<strong>${escapeHtml(q)}</strong>".
                 </div>
-            `).join('');
+            `;
+        } else {
+            searchDropdown.innerHTML = `
+                <div class="search-section-label">
+                    <span>Top Matches</span>
+                    <span>${allMatches.length} Found</span>
+                </div>
+                ${topMatches.map((p, idx) => `
+                    <div class="search-result-row" role="option" aria-selected="false" data-pid="${p.id}" style="animation-delay:${idx * 32}ms;">
+                        <img src="${p.image}" alt="${escapeHtml(p.name)}">
+                        <div class="search-result-meta">
+                            <div class="search-result-name">${highlightQueryMatch(p.name, q)}</div>
+                            <div class="search-result-sub">${highlightQueryMatch(p.brand, q)} &bull; ${escapeHtml(p.category)}</div>
+                        </div>
+                        <div class="search-result-actions">
+                            <span class="search-result-price">&#8377;${p.price.toLocaleString('en-IN')}</span>
+                            <button type="button" class="search-quick-add" data-quick-add-pid="${p.id}">+ Bag</button>
+                        </div>
+                    </div>
+                `).join('')}
+                <div class="search-footer-action">
+                    <button type="button" class="search-view-all-btn" id="searchViewAllBtn">
+                        View All ${allMatches.length} Matching Products in Catalog &rarr;
+                    </button>
+                </div>
+            `;
+
             searchDropdown.querySelectorAll('.search-result-row').forEach(row => {
-                row.addEventListener('click', () => {
+                row.addEventListener('click', (e) => {
+                    if (e.target.closest('.search-quick-add')) return;
                     const pid = parseInt(row.dataset.pid, 10);
-                    searchDropdown.classList.remove('open');
+                    setSpotlightOpen(false);
                     openProductModal(pid);
                 });
+            });
+
+            searchDropdown.querySelectorAll('.search-quick-add').forEach(qBtn => {
+                qBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const pid = parseInt(qBtn.dataset.quickAddPid, 10);
+                    addToBag(pid, 1);
+                    qBtn.innerHTML = `${CHECKMARK_SVG}`;
+                    qBtn.style.background = 'var(--success)';
+                    qBtn.style.borderColor = 'var(--success)';
+                    qBtn.style.color = '#ffffff';
+                    setTimeout(() => {
+                        qBtn.textContent = '+ Bag';
+                        qBtn.style.background = '';
+                        qBtn.style.borderColor = '';
+                        qBtn.style.color = '';
+                    }, 950);
+                });
+            });
+
+            document.getElementById('searchViewAllBtn')?.addEventListener('click', () => {
+                setSpotlightOpen(false);
+                document.getElementById('catalogSection')?.scrollIntoView({ behavior: 'smooth' });
             });
         }
         searchDropdown.classList.add('open');
@@ -794,50 +1031,78 @@ function bindUserInteractions() {
 
     if (searchInput) {
         searchInput.addEventListener('focus', () => {
-            searchContainer.classList.add('is-expanded');
-            if (searchInput.value.trim()) updateSearchDropdown(searchInput.value);
+            setSpotlightOpen(true);
+            updateSearchDropdown(searchInput.value);
         });
 
         searchInput.addEventListener('input', (e) => {
             const val = e.target.value;
-            clearBtn.style.display = val ? 'block' : 'none';
+            clearBtn.style.display = val ? 'flex' : 'none';
             searchContainer.classList.toggle('has-query', Boolean(val));
             updateSearchDropdown(val);
             applyAllFilters(false);
         });
 
         searchInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                searchDropdown.classList.remove('open');
-                document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+            const rows = Array.from(searchDropdown.querySelectorAll('.search-result-row'));
+            if (e.key === 'ArrowDown' && rows.length > 0) {
+                e.preventDefault();
+                activeResultIdx = (activeResultIdx + 1) % rows.length;
+                rows.forEach((r, i) => r.setAttribute('aria-selected', String(i === activeResultIdx)));
+                rows[activeResultIdx].scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'ArrowUp' && rows.length > 0) {
+                e.preventDefault();
+                activeResultIdx = activeResultIdx <= 0 ? rows.length - 1 : activeResultIdx - 1;
+                rows.forEach((r, i) => r.setAttribute('aria-selected', String(i === activeResultIdx)));
+                rows[activeResultIdx].scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter') {
+                if (activeResultIdx >= 0 && rows[activeResultIdx]) {
+                    e.preventDefault();
+                    const pid = parseInt(rows[activeResultIdx].dataset.pid, 10);
+                    setSpotlightOpen(false);
+                    openProductModal(pid);
+                } else {
+                    setSpotlightOpen(false);
+                    document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+                }
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                setSpotlightOpen(false);
+                searchInput.blur();
             }
         });
     }
 
     if (clearBtn) {
-        clearBtn.addEventListener('click', () => {
+        clearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
             searchInput.value = '';
             clearBtn.style.display = 'none';
             searchContainer.classList.remove('has-query');
-            searchDropdown.classList.remove('open');
+            updateSearchDropdown('');
             applyAllFilters(false);
             searchInput.focus();
         });
     }
 
+    spotlightBackdrop?.addEventListener('click', () => {
+        searchInput?.blur();
+        setSpotlightOpen(false);
+    });
+
     document.addEventListener('click', (e) => {
-        if (searchContainer && !searchContainer.contains(e.target)) {
-            searchContainer.classList.remove('is-expanded');
-            searchDropdown.classList.remove('open');
+        if (searchContainer && !searchContainer.contains(e.target) && e.target !== spotlightBackdrop) {
+            setSpotlightOpen(false);
         }
         if (!e.target.closest('.origin-menu-anchor')) {
             closeAllPopovers();
         }
     });
 
-    // Global Keyboard Shortcuts ('/' focuses search, Escape closes everything)
+    // Global Keyboard Shortcuts ('/' or Cmd/Ctrl+K focuses search, Escape closes everything)
     window.addEventListener('keydown', (e) => {
-        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        if ((e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
             e.preventDefault();
             if (searchInput) searchInput.focus();
         }
@@ -845,11 +1110,12 @@ function bindUserInteractions() {
             closeProductModal();
             toggleBag(false);
             closeAllPopovers();
+            setSpotlightOpen(false);
+            searchInput?.blur();
             document.getElementById('authModal')?.classList.remove('open');
             document.getElementById('receiptModal')?.classList.remove('open');
             document.getElementById('aiAdvisorModal')?.classList.remove('open');
             document.getElementById('aiModalBackdrop')?.classList.remove('open');
-            searchDropdown?.classList.remove('open');
             document.body.style.overflow = '';
         }
     });
@@ -1037,10 +1303,12 @@ function resetAllFilters() {
     activePriceFilter = 'all';
     const searchInput = document.getElementById('searchInput');
     const clearBtn = document.getElementById('searchClearBtn');
+    const searchContainer = document.getElementById('searchContainer');
     const sortSelect = document.getElementById('catalogSort');
     const sortLabel = document.getElementById('sortTriggerLabel');
     if (searchInput) searchInput.value = '';
     if (clearBtn) clearBtn.style.display = 'none';
+    if (searchContainer) searchContainer.classList.remove('has-query');
     if (sortSelect) sortSelect.value = 'featured';
     if (sortLabel) sortLabel.textContent = 'Featured / Popular';
 
@@ -1150,7 +1418,9 @@ function renderCatalogGrid(animateEnter = false) {
         return;
     }
 
-    grid.innerHTML = displayProducts.map((p, idx) => renderProductCardHTML(p, 'cat', animateEnter && idx < 16 ? (idx % 8) * 28 : null)).join('');
+    grid.innerHTML = displayProducts.map(p => renderProductCardHTML(p, 'cat', null)).join('');
+    setupScrollChoreography(Array.from(grid.querySelectorAll('.product-item-card')), animateEnter);
+    setTimeout(sweepVisibleScrollItems, 90);
 }
 
 function renderBestsellerCarousel() {

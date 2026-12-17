@@ -16,11 +16,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
     <!-- Top Scroll Progress Bar -->
     <div id="scrollProgressBar" class="scroll-progress-bar"></div>
+
+    <!-- Search Command Spotlight Backdrop -->
+    <div id="searchSpotlightBackdrop" class="search-spotlight-backdrop" aria-hidden="true"></div>
 
     <!-- Dark Mode Fallback Circular Wipe Overlay -->
     <div id="themeWipeOverlay" class="theme-wipe-overlay" aria-hidden="true"></div>
@@ -41,8 +44,9 @@
                 <span class="project-pill-badge">PORTFOLIO DEMO</span>
             </a>
 
-            <!-- Expandable Search Bar + Instant Results Popover -->
+            <!-- Command-Spotlight Expandable Search Bar -->
             <div class="search-container" id="searchContainer">
+                <div class="search-glow-ring" aria-hidden="true"></div>
                 <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -51,7 +55,7 @@
                 <kbd class="search-shortcut-kbd" id="searchKbdHint">/</kbd>
                 <button type="button" class="search-clear-btn" id="searchClearBtn" aria-label="Clear search" style="display:none;">&times;</button>
 
-                <!-- Origin-Aware Instant Search Dropdown -->
+                <!-- Spotlight Search Dropdown: Zero-state trending + live staggered results -->
                 <div class="search-dropdown" id="searchDropdown" role="listbox" aria-label="Search suggestions"></div>
             </div>
 
@@ -306,11 +310,14 @@
         <div class="carousel-track" id="bestsellerCarousel">
             <!-- Populated via JavaScript with 3D depth transforms -->
         </div>
+        <div class="carousel-progress-track" aria-hidden="true">
+            <div class="carousel-progress-thumb" id="carouselProgressThumb"></div>
+        </div>
     </section>
 
-    <!-- Main Catalog Section (105 Products) - Always Visible, Never Trapped by Reveal Threshold -->
+    <!-- Main Catalog Section (105 Products) -->
     <section class="catalog-section" id="catalogSection">
-        <div class="catalog-header-bar">
+        <div class="catalog-header-bar reveal-on-scroll">
             <div>
                 <h2 class="section-title"><span id="catalogHeadingPrefix">All Products</span> (<span id="totalProductCount">0</span>)</h2>
                 <span class="section-subtitle">Filter by category, price tier, saved wishlist, brand or discount</span>
@@ -717,9 +724,13 @@
         </div>
     </div>
 
-    <!-- Floating Back to Top Button -->
+    <!-- Floating Back to Top Button with Live Scroll Progress Ring -->
     <button type="button" class="back-to-top magnetic-btn" id="backToTopBtn" aria-label="Back to top" title="Back to top">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="back-top-ring-svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+            <circle class="back-top-ring-bg" cx="24" cy="24" r="21" fill="none" stroke-width="2.5"></circle>
+            <circle class="back-top-ring-progress" id="backTopRingProgress" cx="24" cy="24" r="21" fill="none" stroke-width="2.5" stroke-dasharray="131.95" stroke-dashoffset="131.95"></circle>
+        </svg>
+        <svg class="back-top-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="m18 15-6-6-6 6"/>
         </svg>
     </button>
@@ -772,6 +783,6 @@
         </div>
     </footer>
 
-    <script src="app.js?v=3"></script>
+    <script src="app.js?v=5"></script>
 </body>
 </html>
