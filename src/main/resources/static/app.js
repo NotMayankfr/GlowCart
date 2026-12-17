@@ -860,35 +860,40 @@ function bindUserInteractions() {
         });
     });
 
-    // 4. Command-Spotlight Search Experience (Search 2.0)
+    // 4. Command-Spotlight Search Experience (Search 2.0 + FLIP Expand)
     const searchContainer = document.getElementById('searchContainer');
     const searchInput = document.getElementById('searchInput');
     const clearBtn = document.getElementById('searchClearBtn');
     const searchDropdown = document.getElementById('searchDropdown');
     const spotlightBackdrop = document.getElementById('searchSpotlightBackdrop');
+    const mainHeaderEl = document.getElementById('mainHeader') || document.querySelector('.main-header');
     const headerActions = document.querySelector('.header-actions');
     const searchKbdHint = document.getElementById('searchKbdHint');
 
     const TRENDING_QUERIES = ['Niacinamide', 'Dior', 'Snail Mucin', 'Olaplex', 'Baccarat Rouge', 'Charlotte Tilbury'];
     const CONCERN_ACTIVES = ['Hyaluronic', 'SPF50', 'Matte', 'Argan', 'Oud', 'Vitamin C'];
-    const PLACEHOLDER_ROTATION = [
-        'Search "Niacinamide 10%"...',
-        'Search "Charlotte Tilbury"...',
-        'Search "Baccarat Rouge 540"...',
-        'Search "Korean Sunscreen"...',
-        'Search products, brands, actives...'
+    const RESTING_PLACEHOLDER_ROTATION = [
+        'Search...',
+        'Niacinamide...',
+        'Dior...',
+        'Snail Mucin...',
+        'Olaplex...'
     ];
+    const EXPANDED_PLACEHOLDER = 'Search products, brands, key actives (Niacinamide, Dior, Baccarat)...';
 
     let activeResultIdx = -1;
     let placeholderIdx = 0;
+    let activeFlipAnimation = null;
 
     if (searchInput && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setInterval(() => {
             if (document.activeElement === searchInput || searchInput.value.trim()) return;
-            placeholderIdx = (placeholderIdx + 1) % PLACEHOLDER_ROTATION.length;
+            if (searchContainer?.classList.contains('is-expanded')) return;
+            placeholderIdx = (placeholderIdx + 1) % RESTING_PLACEHOLDER_ROTATION.length;
             searchInput.classList.add('placeholder-fading');
             setTimeout(() => {
-                searchInput.setAttribute('placeholder', PLACEHOLDER_ROTATION[placeholderIdx]);
+                if (searchContainer?.classList.contains('is-expanded')) return;
+                searchInput.setAttribute('placeholder', RESTING_PLACEHOLDER_ROTATION[placeholderIdx]);
                 searchInput.classList.remove('placeholder-fading');
             }, 220);
         }, 3200);
@@ -905,15 +910,69 @@ function bindUserInteractions() {
     };
 
     const setSpotlightOpen = (isOpen) => {
-        searchContainer?.classList.toggle('is-expanded', isOpen);
+        if (!searchContainer) return;
+        const wasOpen = searchContainer.classList.contains('is-expanded');
+        if (wasOpen === isOpen) return;
+
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (activeFlipAnimation) {
+            activeFlipAnimation.cancel();
+            activeFlipAnimation = null;
+        }
+
+        const firstRect = (!reducedMotion && typeof searchContainer.animate === 'function')
+            ? searchContainer.getBoundingClientRect()
+            : null;
+
+        searchContainer.classList.toggle('is-expanded', isOpen);
+        mainHeaderEl?.classList.toggle('spotlight-open', isOpen);
         spotlightBackdrop?.classList.toggle('open', isOpen);
         headerActions?.classList.toggle('search-dimmed', isOpen);
         if (searchKbdHint) {
             searchKbdHint.textContent = isOpen ? 'Esc' : '/';
         }
+        if (searchInput) {
+            searchInput.setAttribute(
+                'placeholder',
+                isOpen ? EXPANDED_PLACEHOLDER : RESTING_PLACEHOLDER_ROTATION[placeholderIdx]
+            );
+            searchInput.classList.remove('placeholder-fading');
+        }
         if (!isOpen) {
             searchDropdown?.classList.remove('open');
             activeResultIdx = -1;
+        }
+
+        if (firstRect && firstRect.width > 0 && firstRect.height > 0) {
+            const lastRect = searchContainer.getBoundingClientRect();
+            if (lastRect.width > 0 && lastRect.height > 0) {
+                const dx = firstRect.left - lastRect.left;
+                const dy = firstRect.top - lastRect.top;
+                const sx = firstRect.width / lastRect.width;
+                const sy = firstRect.height / lastRect.height;
+
+                if (Math.abs(dx) > 1 || Math.abs(dy) > 1 || Math.abs(sx - 1) > 0.02) {
+                    searchContainer.style.transformOrigin = 'left top';
+                    activeFlipAnimation = searchContainer.animate(
+                        [
+                            { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+                            { transform: 'translate(0, 0) scale(1, 1)' }
+                        ],
+                        {
+                            duration: isOpen ? 360 : 260,
+                            easing: isOpen ? 'cubic-bezier(0.22, 1.12, 0.36, 1)' : 'cubic-bezier(0.22, 1, 0.36, 1)'
+                        }
+                    );
+                    activeFlipAnimation.onfinish = () => {
+                        activeFlipAnimation = null;
+                        searchContainer.style.transformOrigin = '';
+                    };
+                    activeFlipAnimation.oncancel = () => {
+                        activeFlipAnimation = null;
+                        searchContainer.style.transformOrigin = '';
+                    };
+                }
+            }
         }
     };
 
@@ -999,6 +1058,7 @@ function bindUserInteractions() {
                     if (e.target.closest('.search-quick-add')) return;
                     const pid = parseInt(row.dataset.pid, 10);
                     setSpotlightOpen(false);
+                    searchInput?.blur();
                     openProductModal(pid);
                 });
             });
@@ -1023,11 +1083,20 @@ function bindUserInteractions() {
 
             document.getElementById('searchViewAllBtn')?.addEventListener('click', () => {
                 setSpotlightOpen(false);
+                searchInput?.blur();
                 document.getElementById('catalogSection')?.scrollIntoView({ behavior: 'smooth' });
             });
         }
         searchDropdown.classList.add('open');
     };
+
+    if (searchContainer) {
+        searchContainer.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-clear-btn') && !e.target.closest('.search-dropdown')) {
+                searchInput?.focus();
+            }
+        });
+    }
 
     if (searchInput) {
         searchInput.addEventListener('focus', () => {
@@ -1060,9 +1129,11 @@ function bindUserInteractions() {
                     e.preventDefault();
                     const pid = parseInt(rows[activeResultIdx].dataset.pid, 10);
                     setSpotlightOpen(false);
+                    searchInput.blur();
                     openProductModal(pid);
                 } else {
                     setSpotlightOpen(false);
+                    searchInput.blur();
                     document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
                 }
             } else if (e.key === 'Escape') {
