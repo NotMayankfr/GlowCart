@@ -26,7 +26,7 @@ public class AuthService {
 
     public AuthResponse registerUser(RegisterRequest registerRequest) {
         if (userRepository.existsByEmail(registerRequest.getEmail())) {
-            throw new RuntimeException("Email is already in use!");
+            throw new IllegalStateException("Email is already in use!");
         }
 
         User user = User.builder()

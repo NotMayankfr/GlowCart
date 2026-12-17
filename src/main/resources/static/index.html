@@ -4,20 +4,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GlowCart — E-Commerce Engineering Project by Mayank Chauhan</title>
+    <script>
+        (function () {
+            try {
+                if (localStorage.getItem('glowcart_theme') === 'dark') {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
     <!-- Top Scroll Progress Bar -->
     <div id="scrollProgressBar" class="scroll-progress-bar"></div>
 
+    <!-- Dark Mode Fallback Circular Wipe Overlay -->
+    <div id="themeWipeOverlay" class="theme-wipe-overlay" aria-hidden="true"></div>
+
     <!-- Top Running Project Marquee -->
     <div class="top-marquee-strip">
         <div class="marquee-track">
-            <span>PORTFOLIO DEMO PROJECT &bull; BUILT BY MAYANK CHAUHAN &bull; HIGH-CONCURRENCY E-COMMERCE ENGINE &bull; 100+ CATALOG ITEMS &bull; SPRING BOOT + REDIS + POSTGRESQL &bull; USE DEMO COUPON: GLOW10</span>
-            <span>PORTFOLIO DEMO PROJECT &bull; BUILT BY MAYANK CHAUHAN &bull; HIGH-CONCURRENCY E-COMMERCE ENGINE &bull; 100+ CATALOG ITEMS &bull; SPRING BOOT + REDIS + POSTGRESQL &bull; USE DEMO COUPON: GLOW10</span>
+            <span>PORTFOLIO DEMO PROJECT &bull; BUILT BY MAYANK CHAUHAN &bull; HIGH-CONCURRENCY E-COMMERCE ENGINE &bull; 105 CURATED CATALOG ITEMS &bull; SPRING BOOT + REDIS + POSTGRESQL &bull; USE DEMO COUPON: GLOW10</span>
+            <span>PORTFOLIO DEMO PROJECT &bull; BUILT BY MAYANK CHAUHAN &bull; HIGH-CONCURRENCY E-COMMERCE ENGINE &bull; 105 CURATED CATALOG ITEMS &bull; SPRING BOOT + REDIS + POSTGRESQL &bull; USE DEMO COUPON: GLOW10</span>
         </div>
     </div>
 
@@ -29,76 +41,141 @@
                 <span class="project-pill-badge">PORTFOLIO DEMO</span>
             </a>
 
-            <!-- Search Bar -->
-            <div class="search-container">
+            <!-- Expandable Search Bar + Instant Results Popover -->
+            <div class="search-container" id="searchContainer">
                 <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input type="text" id="searchInput" placeholder="Search for products, brands, ingredients (e.g. Niacinamide, Ruby Woo, Dior)...">
-                <button class="search-clear-btn" id="searchClearBtn" style="display:none;">&times;</button>
+                <input type="text" id="searchInput" autocomplete="off" placeholder="Search products, brands, actives...">
+                <kbd class="search-shortcut-kbd" id="searchKbdHint">/</kbd>
+                <button type="button" class="search-clear-btn" id="searchClearBtn" aria-label="Clear search" style="display:none;">&times;</button>
+
+                <!-- Origin-Aware Instant Search Dropdown -->
+                <div class="search-dropdown" id="searchDropdown" role="listbox" aria-label="Search suggestions"></div>
             </div>
 
             <!-- Action Buttons -->
             <div class="header-actions">
-                <a href="/swagger-ui.html" target="_blank" class="nav-action-link" title="Open API Documentation">
-                    <svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none">
+                <a href="/swagger-ui.html" target="_blank" class="nav-action-link hide-on-compact" title="Open API Documentation">
+                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
                         <polyline points="16 18 22 12 16 6"></polyline>
                         <polyline points="8 6 2 12 8 18"></polyline>
                     </svg>
                     <span>API Docs</span>
                 </a>
 
-                <button class="nav-action-btn ai-advisor-btn" id="aiAdvisorNavBtn" title="AI Skin & Routine Advisor">
-                    <svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none">
+                <button type="button" class="nav-action-btn ai-advisor-btn hide-on-mobile" id="aiAdvisorNavBtn" title="AI Skin & Routine Advisor">
+                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
                         <circle cx="12" cy="12" r="9"></circle>
                         <path d="M12 3v4"></path>
                         <path d="M12 17v4"></path>
                         <path d="M3 12h4"></path>
                         <path d="M17 12h4"></path>
                     </svg>
-                    <span>AI Routine Matcher</span>
+                    <span>AI Routine</span>
                 </button>
 
-                <button class="nav-action-btn" id="stressTestNavBtn" title="Test High-Traffic Concurrency">
-                    <svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none">
+                <button type="button" class="nav-action-btn hide-on-compact" id="stressTestNavBtn" title="Test High-Traffic Concurrency">
+                    <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
                         <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                     </svg>
                     <span>Stress Test</span>
                 </button>
 
-                <button class="nav-action-btn" id="authBtn">
-                    <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
-                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="12" cy="7" r="4"></circle>
+                <!-- Theme Toggle (Squash + Circular Dark Mode Wipe) -->
+                <button type="button" class="icon-action-btn squash-toggle" id="themeToggleBtn" aria-label="Toggle dark mode" title="Toggle Dark Mode">
+                    <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
                     </svg>
-                    <span id="authBtnLabel">Sign In</span>
+                    <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
                 </button>
 
-                <button class="bag-action-btn" id="bagToggleBtn">
+                <!-- Saved Wishlist Shortcut -->
+                <button type="button" class="icon-action-btn squash-toggle" id="wishlistHeaderBtn" aria-label="View saved items" title="Saved Favorites">
+                    <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                    <span class="mini-count-badge" id="wishlistHeaderBadge">0</span>
+                </button>
+
+                <!-- Account Button + Origin-Aware Popover Menu -->
+                <div class="origin-menu-anchor">
+                    <button type="button" class="nav-action-btn squash-toggle" id="authBtn" aria-haspopup="true" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <span id="authBtnLabel">Sign In</span>
+                    </button>
+
+                    <div class="origin-menu-popover" id="accountMenuPopover" role="menu">
+                        <div class="popover-user-head">
+                            <span class="popover-user-name" id="popoverUserEmail">user@glowcart.com</span>
+                            <span class="popover-user-role" id="popoverUserRole">DEMO CUSTOMER</span>
+                        </div>
+                        <button type="button" class="popover-menu-item" id="menuViewSavedBtn">
+                            <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                            </svg>
+                            <span>Saved Wishlist</span>
+                            <span class="popover-pill" id="popoverWishlistCount">0</span>
+                        </button>
+                        <button type="button" class="popover-menu-item" id="menuToggleThemeBtn">
+                            <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none">
+                                <circle cx="12" cy="12" r="4"></circle>
+                                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"></path>
+                            </svg>
+                            <span>Switch Appearance</span>
+                        </button>
+                        <button type="button" class="popover-menu-item" id="menuStressTestBtn">
+                            <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none">
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                            </svg>
+                            <span>Run Concurrency Test</span>
+                        </button>
+                        <div class="popover-divider"></div>
+                        <button type="button" class="popover-menu-item danger" id="menuSignOutBtn">
+                            <svg viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" fill="none">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                <polyline points="16 17 21 12 16 7"></polyline>
+                                <line x1="21" y1="12" x2="9" y2="12"></line>
+                            </svg>
+                            <span>Sign Out</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bag Action Button (Magnetic + Odometer Badge) -->
+                <button type="button" class="bag-action-btn magnetic-btn" id="bagToggleBtn">
                     <div class="bag-icon-wrapper">
-                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.1" fill="none">
                             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
                             <line x1="3" y1="6" x2="21" y2="6"></line>
                             <path d="M16 10a4 4 0 0 1-8 0"></path>
                         </svg>
-                        <span class="bag-count-badge" id="bagBadge">0</span>
                     </div>
                     <span>Bag</span>
+                    <span class="bag-count-badge" id="bagBadge">0</span>
                 </button>
             </div>
         </div>
 
-        <!-- Secondary Department Navigation -->
+        <!-- Secondary Department Navigation with Sliding Pill Indicator -->
         <nav class="sub-navbar">
             <div class="sub-nav-inner" id="categoryNav">
-                <button class="sub-nav-item active" data-category="">All Products</button>
-                <button class="sub-nav-item" data-category="skincare">Skincare</button>
-                <button class="sub-nav-item" data-category="makeup">Makeup</button>
-                <button class="sub-nav-item" data-category="haircare">Haircare</button>
-                <button class="sub-nav-item" data-category="fragrance">Fragrance</button>
-                <button class="sub-nav-item" data-category="bath">Bath & Body</button>
-                <button class="sub-nav-item" data-category="luxe">Luxe Edits</button>
+                <div class="pill-glide-indicator" id="catPillIndicator"></div>
+                <button type="button" class="sub-nav-item squash-toggle active" data-category="">All Products</button>
+                <button type="button" class="sub-nav-item squash-toggle" data-category="skincare">Skincare</button>
+                <button type="button" class="sub-nav-item squash-toggle" data-category="makeup">Makeup</button>
+                <button type="button" class="sub-nav-item squash-toggle" data-category="haircare">Haircare</button>
+                <button type="button" class="sub-nav-item squash-toggle" data-category="fragrance">Fragrance</button>
+                <button type="button" class="sub-nav-item squash-toggle" data-category="bath">Bath &amp; Body</button>
+                <button type="button" class="sub-nav-item squash-toggle" data-category="luxe">Luxe Edits</button>
+                <button type="button" class="sub-nav-item squash-toggle" data-category="wishlist">Saved (<span id="savedTabCount">0</span>)</button>
             </div>
         </nav>
     </header>
@@ -113,30 +190,55 @@
 
     <!-- Hero Banner -->
     <section class="hero-carousel-section">
+        <div class="hero-ambient-orb orb-1" aria-hidden="true"></div>
+        <div class="hero-ambient-orb orb-2" aria-hidden="true"></div>
         <div class="hero-slide" id="heroSlide">
             <div class="hero-slide-content">
-                <span class="hero-eyebrow">PORTFOLIO PROJECT &bull; BY MAYANK CHAUHAN</span>
+                <span class="hero-eyebrow text-decode-target" id="heroEyebrow" data-decode-text="PORTFOLIO PROJECT &bull; BY MAYANK CHAUHAN">PORTFOLIO PROJECT &bull; BY MAYANK CHAUHAN</span>
                 <h1>High-Performance Beauty E-Commerce</h1>
-                <p>An interactive, full-stack retail application simulating 100+ beauty items, real-time inventory locking, sub-50ms search caching, and AI skincare regimens.</p>
+                <p>An interactive, full-stack retail application simulating 105 beauty items, real-time inventory locking, sub-50ms search caching, and AI skincare regimens.</p>
                 <div class="hero-actions">
-                    <button class="btn-hero-shop" onclick="document.getElementById('catalogSection').scrollIntoView({behavior:'smooth'})">
-                        Explore 100+ Products &darr;
+                    <button type="button" class="btn-hero-shop magnetic-btn" onclick="document.getElementById('catalogSection').scrollIntoView({behavior:'smooth'})">
+                        Explore 105 Products &darr;
                     </button>
-                    <button class="btn-hero-ai" id="heroAiAdvisorBtn">
+                    <button type="button" class="btn-hero-ai magnetic-btn" id="heroAiAdvisorBtn">
                         AI Skin Routine Matcher
                     </button>
-                    <button class="btn-hero-deal" id="heroScrollFlashBtn">
+                    <button type="button" class="btn-hero-deal magnetic-btn" id="heroScrollFlashBtn">
                         Flash Sale Drop (10 Units)
                     </button>
                 </div>
+
+                <!-- Avatar Fan-Out Strip: Beauty Houses & Engineering Curators -->
+                <div class="hero-fan-row">
+                    <div class="avatar-fan-stack" tabindex="0" aria-label="Curated beauty houses">
+                        <div class="fan-avatar" data-tooltip="GlowCart Atelier">
+                            <img src="https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?auto=format&fit=crop&w=160&q=80" alt="GlowCart Atelier">
+                        </div>
+                        <div class="fan-avatar" data-tooltip="The Ordinary">
+                            <img src="https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=160&q=80" alt="The Ordinary">
+                        </div>
+                        <div class="fan-avatar" data-tooltip="Dior Couture">
+                            <img src="https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=160&q=80" alt="Dior Couture">
+                        </div>
+                        <div class="fan-avatar" data-tooltip="COSRX K-Beauty">
+                            <img src="https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=160&q=80" alt="COSRX">
+                        </div>
+                        <div class="fan-avatar fan-monogram" data-tooltip="Built by Mayank">
+                            <span>MC</span>
+                        </div>
+                    </div>
+                    <span class="hero-fan-caption"><strong>30+ Global Beauty Houses</strong> curated &bull; Hover avatars to fan out</span>
+                </div>
             </div>
+
             <div class="hero-slide-decor">
-                <div class="hero-badge-card">
-                    <span class="badge-num">100+</span>
+                <div class="hero-badge-card velocity-card">
+                    <span class="badge-num"><span class="odometer-val" id="heroProductStat">105</span></span>
                     <span class="badge-txt">Curated Demo Items</span>
                 </div>
-                <div class="hero-badge-card">
-                    <span class="badge-num">&lt;50ms</span>
+                <div class="hero-badge-card velocity-card">
+                    <span class="badge-num">&lt;<span class="odometer-val" id="heroLatencyStat">50</span>ms</span>
                     <span class="badge-txt">Redis Cached Search</span>
                 </div>
             </div>
@@ -144,100 +246,116 @@
     </section>
 
     <!-- Quick Steals 6-Card Category Grid -->
-    <section class="quick-steals-section reveal-on-scroll">
-        <div class="section-title-wrap">
+    <section class="quick-steals-section">
+        <div class="section-title-wrap reveal-on-scroll">
             <h2 class="section-title">Catalog Departments &amp; Steals</h2>
             <span class="section-subtitle">Pick by your favorite beauty department</span>
         </div>
         <div class="steals-grid">
-            <div class="steal-card" data-cat-filter="makeup">
+            <div class="steal-card velocity-card" data-cat-filter="makeup">
                 <div class="steal-tag">UP TO 40% OFF</div>
                 <h3>Couture Makeup</h3>
-                <p>Cashmere lipsticks, foundations & liquid blush</p>
+                <p>Cashmere lipsticks, foundations &amp; liquid blush</p>
                 <span class="steal-action">Shop Makeup &rarr;</span>
             </div>
-            <div class="steal-card" data-cat-filter="skincare">
+            <div class="steal-card velocity-card" data-cat-filter="skincare">
                 <div class="steal-tag">UP TO 35% OFF</div>
                 <h3>Dermat Skincare</h3>
-                <p>Korean essences, serums, SPF50 & exfoliants</p>
+                <p>Korean essences, serums, SPF50 &amp; exfoliants</p>
                 <span class="steal-action">Shop Skincare &rarr;</span>
             </div>
-            <div class="steal-card" data-cat-filter="haircare">
+            <div class="steal-card velocity-card" data-cat-filter="haircare">
                 <div class="steal-tag">UP TO 40% OFF</div>
-                <h3>Hair Salon & Care</h3>
-                <p>Bonding oils, argan masks & scalp elixirs</p>
+                <h3>Hair Salon &amp; Care</h3>
+                <p>Bonding oils, argan masks &amp; scalp elixirs</p>
                 <span class="steal-action">Shop Hair &rarr;</span>
             </div>
-            <div class="steal-card" data-cat-filter="fragrance">
+            <div class="steal-card velocity-card" data-cat-filter="fragrance">
                 <div class="steal-tag">UP TO 50% OFF</div>
                 <h3>Artisanal Fragrance</h3>
-                <p>Eau de Parfums, luxury mists & sensual ouds</p>
+                <p>Eau de Parfums, luxury mists &amp; sensual ouds</p>
                 <span class="steal-action">Shop Scents &rarr;</span>
             </div>
-            <div class="steal-card" data-cat-filter="luxe">
+            <div class="steal-card velocity-card" data-cat-filter="luxe">
                 <div class="steal-tag">LUXE DROPS</div>
                 <h3>Couture Edits</h3>
-                <p>Tom Ford, Dior, Charlotte Tilbury & MFK</p>
+                <p>Tom Ford, Dior, Charlotte Tilbury &amp; MFK</p>
                 <span class="steal-action">Shop Luxe &rarr;</span>
             </div>
-            <div class="steal-card" data-cat-filter="bath">
-                <div class="steal-tag">UNDER ₹1499</div>
-                <h3>Bath & Body Care</h3>
-                <p>Brazilian firming creams, shower oils & butters</p>
+            <div class="steal-card velocity-card" data-cat-filter="bath">
+                <div class="steal-tag">UNDER &#8377;1499</div>
+                <h3>Bath &amp; Body Care</h3>
+                <p>Brazilian firming creams, shower oils &amp; butters</p>
                 <span class="steal-action">Shop Body &rarr;</span>
             </div>
         </div>
     </section>
 
-    <!-- Horizontal Carousel: Trending Best Sellers -->
-    <section class="carousel-section reveal-on-scroll">
-        <div class="carousel-header">
+    <!-- Horizontal Carousel: Trending Best Sellers (With Depth + Drag Lift) -->
+    <section class="carousel-section" id="bestsellersSection">
+        <div class="carousel-header reveal-on-scroll">
             <div>
                 <h2 class="section-title">Trending Bestsellers</h2>
-                <span class="section-subtitle">Most loved by beauty enthusiasts this week</span>
+                <span class="section-subtitle">Most loved essentials &mdash; drag horizontally or scroll for 3D depth</span>
             </div>
             <div class="carousel-nav-arrows">
-                <button class="carousel-arrow" id="carouselPrevBtn" aria-label="Previous">&larr;</button>
-                <button class="carousel-arrow" id="carouselNextBtn" aria-label="Next">&rarr;</button>
+                <button type="button" class="carousel-arrow squash-toggle" id="carouselPrevBtn" aria-label="Previous">&larr;</button>
+                <button type="button" class="carousel-arrow squash-toggle" id="carouselNextBtn" aria-label="Next">&rarr;</button>
             </div>
         </div>
         <div class="carousel-track" id="bestsellerCarousel">
-            <!-- Populated via JavaScript -->
+            <!-- Populated via JavaScript with 3D depth transforms -->
         </div>
     </section>
 
-    <!-- Main Catalog Section (100+ Products) -->
-    <section class="catalog-section reveal-on-scroll" id="catalogSection">
+    <!-- Main Catalog Section (105 Products) - Always Visible, Never Trapped by Reveal Threshold -->
+    <section class="catalog-section" id="catalogSection">
         <div class="catalog-header-bar">
             <div>
-                <h2 class="section-title">All Products (<span id="totalProductCount">0</span>)</h2>
-                <span class="section-subtitle">Filter by category, price, brand or discount</span>
+                <h2 class="section-title"><span id="catalogHeadingPrefix">All Products</span> (<span id="totalProductCount">0</span>)</h2>
+                <span class="section-subtitle">Filter by category, price tier, saved wishlist, brand or discount</span>
             </div>
 
             <div class="catalog-controls">
-                <div class="filter-pill-group">
-                    <button class="filter-btn active" data-price-filter="all">All Prices</button>
-                    <button class="filter-btn" data-price-filter="under-1000">Under ₹1,000</button>
-                    <button class="filter-btn" data-price-filter="1000-3000">₹1,000 - ₹3,000</button>
-                    <button class="filter-btn" data-price-filter="above-3000">Above ₹3,000</button>
+                <!-- Price Filter Pills with Sliding Pill Indicator -->
+                <div class="filter-pill-group" id="priceFilterGroup">
+                    <div class="pill-glide-indicator filter-indicator" id="pricePillIndicator"></div>
+                    <button type="button" class="filter-btn squash-toggle active" data-price-filter="all">All Prices</button>
+                    <button type="button" class="filter-btn squash-toggle" data-price-filter="under-1000">Under &#8377;1,000</button>
+                    <button type="button" class="filter-btn squash-toggle" data-price-filter="1000-3000">&#8377;1,000 - &#8377;3,000</button>
+                    <button type="button" class="filter-btn squash-toggle" data-price-filter="above-3000">Above &#8377;3,000</button>
                 </div>
 
-                <div class="sort-select-wrap">
-                    <label for="catalogSort">Sort By:</label>
-                    <select id="catalogSort">
+                <!-- Origin-Aware Custom Sort Dropdown + Accessible Sync -->
+                <div class="sort-select-wrap origin-menu-anchor">
+                    <label for="catalogSort">Sort:</label>
+                    <select id="catalogSort" class="sr-only-select" aria-label="Sort products">
                         <option value="featured">Featured / Popular</option>
                         <option value="price-low">Price: Low to High</option>
                         <option value="price-high">Price: High to Low</option>
                         <option value="rating">Highest Rated</option>
                         <option value="discount">Biggest Discount</option>
                     </select>
+                    <button type="button" class="sort-trigger-btn squash-toggle" id="sortTriggerBtn" aria-haspopup="listbox" aria-expanded="false">
+                        <span id="sortTriggerLabel">Featured / Popular</span>
+                        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2.5" fill="none">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div class="origin-menu-popover sort-popover" id="sortMenuPopover" role="listbox">
+                        <button type="button" class="popover-menu-item active" data-sort="featured">Featured / Popular</button>
+                        <button type="button" class="popover-menu-item" data-sort="price-low">Price: Low to High</button>
+                        <button type="button" class="popover-menu-item" data-sort="price-high">Price: High to Low</button>
+                        <button type="button" class="popover-menu-item" data-sort="rating">Highest Rated</button>
+                        <button type="button" class="popover-menu-item" data-sort="discount">Biggest Discount</button>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- 100+ Products Grid -->
+        <!-- 105 Products Grid -->
         <div class="catalog-grid" id="catalogGrid">
-            <div class="catalog-loading">Loading curated 100+ beauty catalog...</div>
+            <!-- Initialized cleanly via JS -->
         </div>
     </section>
 
@@ -246,12 +364,12 @@
         <div class="concurrency-card">
             <div class="concurrency-header">
                 <div>
-                    <span class="concurrency-pill">REAL-TIME INVENTORY ENGINE</span>
-                    <h2>Concurrency & Oversell Protection Showcase</h2>
+                    <span class="concurrency-pill text-decode-target" id="stressEyebrow" data-decode-text="REAL-TIME INVENTORY ENGINE">REAL-TIME INVENTORY ENGINE</span>
+                    <h2>Concurrency &amp; Oversell Protection Showcase</h2>
                     <p>Simulate 20 concurrent shoppers attempting to purchase 10 units of the Flash Sale Elixir at the exact same millisecond. Powered by JPA Optimistic Locking.</p>
                 </div>
-                <button class="btn-fire-concurrency" id="runConcurrencyBtn">
-                    Fire 20 Concurrent Buyers
+                <button type="button" class="btn-fire-concurrency magnetic-btn" id="runConcurrencyBtn">
+                    <span class="btn-label">Fire 20 Concurrent Buyers</span>
                 </button>
             </div>
 
@@ -280,44 +398,36 @@
 
     <!-- Slide-Over Shopping Bag Drawer -->
     <div class="bag-backdrop" id="bagBackdrop"></div>
-    <aside class="bag-drawer" id="bagDrawer">
+    <aside class="bag-drawer" id="bagDrawer" aria-label="Shopping Bag Drawer">
         <div class="bag-header">
             <div class="bag-title-wrap">
                 <h3>Shopping Bag</h3>
                 <span class="bag-items-badge" id="bagHeaderCount">0 Items</span>
             </div>
-            <button class="bag-close-btn" id="closeBagBtn">&times;</button>
-        </div>
-
-        <div class="bag-body" id="bagItemsContainer">
-            <div class="empty-bag-view">
-                <svg viewBox="0 0 24 24" width="48" height="48" stroke="#d1c4cb" stroke-width="1.5" fill="none">
-                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                </svg>
-                <p>Your shopping bag is currently empty.</p>
-                <button class="btn-continue-shopping" onclick="document.getElementById('bagBackdrop').click()">
-                    Start Shopping &rarr;
-                </button>
+            <div class="bag-header-actions">
+                <button type="button" class="bag-tip-pill" title="Drag handle to reorder, swipe left to remove">Drag / Swipe Enabled</button>
+                <button type="button" class="bag-close-btn squash-toggle" id="closeBagBtn" aria-label="Close bag">&times;</button>
             </div>
         </div>
+
+        <div class="bag-body" id="bagItemsContainer"></div>
 
         <div class="bag-footer" id="bagFooter">
             <!-- Coupon Code Strip -->
             <div class="coupon-box">
-                <input type="text" id="couponInput" placeholder="Enter coupon code (e.g. GLOW10)" uppercase>
-                <button id="applyCouponBtn">Apply</button>
+                <input type="text" id="couponInput" placeholder="Coupon code (e.g. GLOW10)">
+                <button type="button" class="squash-toggle" id="applyCouponBtn">Apply</button>
             </div>
             <div id="couponMessage" class="coupon-msg"></div>
 
             <div class="price-breakdown">
                 <div class="price-row">
                     <span>Bag Total (MRP)</span>
-                    <span id="bagMrpTotal">₹0</span>
+                    <span id="bagMrpTotal">&#8377;0</span>
                 </div>
                 <div class="price-row" id="bagDiscountRow" style="display: none;">
                     <span class="discount-text">Coupon Savings</span>
-                    <span class="discount-text" id="bagCouponSavings">-₹0</span>
+                    <span class="discount-text" id="bagCouponSavings">-&#8377;0</span>
                 </div>
                 <div class="price-row">
                     <span>Standard Express Shipping</span>
@@ -325,24 +435,33 @@
                 </div>
                 <div class="price-row total-row">
                     <span>Grand Total</span>
-                    <span id="bagGrandTotal">₹0</span>
+                    <span id="bagGrandTotal">&#8377;0</span>
                 </div>
             </div>
 
-            <button class="btn-checkout-order" id="checkoutOrderBtn" disabled>
-                Simulate Instant Checkout
+            <!-- Hold-to-Confirm Checkout Button + Progress Morph -->
+            <button type="button" class="btn-checkout-order hold-confirm-btn" id="checkoutOrderBtn" disabled>
+                <span class="hold-fill-bar" aria-hidden="true"></span>
+                <span class="hold-btn-content">
+                    <svg class="hold-ring-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                        <circle class="hold-ring-track" cx="12" cy="12" r="9" fill="none" stroke-width="2.5"></circle>
+                        <circle class="hold-ring-progress" cx="12" cy="12" r="9" fill="none" stroke-width="2.5" stroke-dasharray="56.55" stroke-dashoffset="56.55"></circle>
+                    </svg>
+                    <span class="hold-btn-label" id="checkoutBtnLabel">Hold to Confirm Checkout</span>
+                </span>
             </button>
-            <p class="checkout-guarantee">Simulated Checkout &bull; Engineering Portfolio Demo &bull; No Real Payment Charged</p>
+            <p class="checkout-guarantee">Hold button for 0.6s to confirm simulated checkout &bull; No real payment charged</p>
         </div>
     </aside>
 
     <!-- Sign In / Register Modal -->
     <div class="modal-backdrop" id="authModal">
         <div class="modal-window">
-            <button class="modal-close-btn" id="closeAuthBtn">&times;</button>
-            <div class="modal-tabs">
-                <button class="modal-tab active" id="loginTab">Sign In</button>
-                <button class="modal-tab" id="registerTab">Create Account</button>
+            <button type="button" class="modal-close-btn squash-toggle" id="closeAuthBtn" aria-label="Close modal">&times;</button>
+            <div class="modal-tabs" id="authModalTabs">
+                <div class="pill-glide-indicator auth-tab-indicator" id="authTabIndicator"></div>
+                <button type="button" class="modal-tab active" id="loginTab">Sign In</button>
+                <button type="button" class="modal-tab" id="registerTab">Create Account</button>
             </div>
 
             <!-- Login Form -->
@@ -355,8 +474,8 @@
                     <label>Password</label>
                     <input type="password" id="loginPassword" value="password123" required>
                 </div>
-                <button type="submit" class="btn-modal-submit">Sign In to GlowCart</button>
-                <button type="button" class="btn-quick-fill" id="fillDemoCustomer">Quick Fill Demo Account</button>
+                <button type="submit" class="btn-modal-submit squash-toggle" id="loginSubmitBtn">Sign In to GlowCart</button>
+                <button type="button" class="btn-quick-fill squash-toggle" id="fillDemoCustomer">Quick Fill Demo Account</button>
             </form>
 
             <!-- Register Form -->
@@ -371,29 +490,34 @@
                 </div>
                 <div class="input-field">
                     <label>Password (min 8 chars)</label>
-                    <input type="password" id="regPassword" placeholder="••••••••" minlength="8" required>
+                    <input type="password" id="regPassword" placeholder="********" minlength="8" required>
                 </div>
-                <button type="submit" class="btn-modal-submit">Create Account</button>
+                <button type="submit" class="btn-modal-submit squash-toggle" id="registerSubmitBtn">Create Account</button>
             </form>
             <div id="authErrorMsg" class="modal-error"></div>
         </div>
     </div>
 
-    <!-- Order Receipt Modal -->
+    <!-- Order Receipt Modal with Animated SVG Checkmark Draw -->
     <div class="modal-backdrop" id="receiptModal">
         <div class="modal-window receipt-window">
-            <button class="modal-close-btn" id="closeReceiptBtn">&times;</button>
-            <div class="receipt-header-icon">&check;</div>
+            <button type="button" class="modal-close-btn squash-toggle" id="closeReceiptBtn" aria-label="Close receipt">&times;</button>
+            <div class="receipt-header-icon" id="receiptCheckIcon">
+                <svg class="checkmark-draw-svg" viewBox="0 0 52 52" width="44" height="44">
+                    <circle class="checkmark-circle" cx="26" cy="26" r="23" fill="none" stroke="currentColor" stroke-width="3"></circle>
+                    <path class="checkmark-path" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M15 27l7 7 15-15"></path>
+                </svg>
+            </div>
             <h2>Simulated Order Placed Successfully</h2>
-            <p class="receipt-subhead">Inventory allocated and transaction confirmed in database.</p>
+            <p class="receipt-subhead">Inventory allocated and transaction confirmed.</p>
 
             <div class="receipt-card" id="receiptContent"></div>
 
             <div class="receipt-buttons">
-                <button class="btn-webhook-sim" id="simulateWebhookBtn">
+                <button type="button" class="btn-webhook-sim squash-toggle" id="simulateWebhookBtn">
                     Simulate Gateway Webhook Callback (Set PAID)
                 </button>
-                <button class="btn-receipt-dismiss" id="dismissReceiptBtn">
+                <button type="button" class="btn-receipt-dismiss squash-toggle" id="dismissReceiptBtn">
                     Continue Shopping
                 </button>
             </div>
@@ -402,15 +526,39 @@
 
     <!-- Product Detail & Quick View Modal -->
     <div class="product-modal-backdrop" id="productModalBackdrop"></div>
-    <div class="product-detail-modal" id="productDetailModal">
-        <button class="product-modal-close" id="productModalCloseBtn" aria-label="Close product details">&times;</button>
+    <div class="product-detail-modal" id="productDetailModal" role="dialog" aria-modal="true" aria-labelledby="modalProductName">
+        <button type="button" class="product-modal-close squash-toggle" id="productModalCloseBtn" aria-label="Close product details">&times;</button>
         <div class="product-modal-content">
-            <!-- Left Column: Image & Trust Badges -->
+            <!-- Left Column: Image, Liquid Heart & Trust Badges -->
             <div class="product-modal-left">
                 <div class="modal-image-wrap">
                     <img id="modalProductImg" src="" alt="Product Image" class="modal-product-img">
                     <span id="modalProductBadge" class="modal-badge-tag"></span>
+                    <button type="button" class="liquid-heart-btn modal-heart-btn" id="modalHeartBtn" aria-label="Save to wishlist">
+                        <span class="heart-burst" aria-hidden="true"></span>
+                        <svg viewBox="0 0 24 24" width="22" height="22">
+                            <defs>
+                                <clipPath id="modalHeartClip">
+                                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                </clipPath>
+                            </defs>
+                            <rect class="heart-liquid-fill" x="0" y="24" width="24" height="24" clip-path="url(#modalHeartClip)" fill="#fc2779"></rect>
+                            <path class="heart-outline" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="none" stroke="currentColor" stroke-width="2"></path>
+                        </svg>
+                    </button>
                 </div>
+
+                <!-- Avatar Fan-Out inside Modal: Verified Community Reviewers -->
+                <div class="modal-reviewer-fan">
+                    <div class="avatar-fan-stack small-stack" tabindex="0">
+                        <div class="fan-avatar" data-tooltip="Aarav S. (Dermatology)"><span>AS</span></div>
+                        <div class="fan-avatar" data-tooltip="Riya M. (Skincare)"><span>RM</span></div>
+                        <div class="fan-avatar" data-tooltip="Kabir V. (Formulator)"><span>KV</span></div>
+                        <div class="fan-avatar" data-tooltip="Ananya R. (Editor)"><span>AR</span></div>
+                    </div>
+                    <span class="modal-fan-label">Reviewed by top community members</span>
+                </div>
+
                 <div class="modal-trust-strip">
                     <div class="trust-item">
                         <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -489,12 +637,13 @@
                 <!-- Action Controls: Quantity + Add to Bag -->
                 <div class="modal-action-row">
                     <div class="qty-selector">
-                        <button type="button" class="qty-btn" id="modalQtyMinus">&minus;</button>
+                        <button type="button" class="qty-btn squash-toggle" id="modalQtyMinus">&minus;</button>
                         <span class="qty-display" id="modalQtyDisplay">1</span>
-                        <button type="button" class="qty-btn" id="modalQtyPlus">&plus;</button>
+                        <button type="button" class="qty-btn squash-toggle" id="modalQtyPlus">&plus;</button>
                     </div>
-                    <button class="btn-modal-add-bag" id="modalAddToBagBtn">
-                        Add to Bag &bull; <span id="modalAddTotal">&#8377;0</span>
+                    <button type="button" class="btn-modal-add-bag" id="modalAddToBagBtn">
+                        <span id="modalAddLabel">Add to Bag &bull;</span>
+                        <span id="modalAddTotal">&#8377;0</span>
                     </button>
                 </div>
             </div>
@@ -503,53 +652,53 @@
 
     <!-- AI Beauty & Formulation Advisor Modal -->
     <div class="ai-modal-backdrop" id="aiModalBackdrop"></div>
-    <div class="ai-advisor-modal" id="aiAdvisorModal">
+    <div class="ai-advisor-modal" id="aiAdvisorModal" role="dialog" aria-modal="true" aria-label="AI Skin & Routine Advisor">
         <div class="ai-modal-header">
             <div class="ai-modal-title-wrap">
                 <span class="ai-badge-pill">FORMULATION INTELLIGENCE</span>
                 <h3>AI Skin &amp; Routine Advisor</h3>
                 <p>Answer 3 quick preferences for an algorithmic 3-step beauty regimen tailored to your skin profile.</p>
             </div>
-            <button class="ai-modal-close" id="aiModalCloseBtn">&times;</button>
+            <button type="button" class="ai-modal-close squash-toggle" id="aiModalCloseBtn" aria-label="Close advisor">&times;</button>
         </div>
         <div class="ai-modal-body">
             <div class="ai-step-group">
                 <label class="ai-step-label">1. Skin Type</label>
                 <div class="ai-options-grid" id="aiSkinTypeOptions">
-                    <button type="button" class="ai-opt-btn active" data-type="oily">Oily / Acne-Prone</button>
-                    <button type="button" class="ai-opt-btn" data-type="dry">Dry &amp; Dehydrated</button>
-                    <button type="button" class="ai-opt-btn" data-type="combination">Combination</button>
-                    <button type="button" class="ai-opt-btn" data-type="sensitive">Sensitive &amp; Barrier Fragile</button>
+                    <button type="button" class="ai-opt-btn squash-toggle active" data-type="oily">Oily / Acne-Prone</button>
+                    <button type="button" class="ai-opt-btn squash-toggle" data-type="dry">Dry &amp; Dehydrated</button>
+                    <button type="button" class="ai-opt-btn squash-toggle" data-type="combination">Combination</button>
+                    <button type="button" class="ai-opt-btn squash-toggle" data-type="sensitive">Sensitive &amp; Barrier Fragile</button>
                 </div>
             </div>
 
             <div class="ai-step-group">
                 <label class="ai-step-label">2. Primary Concern</label>
                 <div class="ai-options-grid" id="aiConcernOptions">
-                    <button type="button" class="ai-opt-btn active" data-concern="pores">Pores &amp; Sebum Control</button>
-                    <button type="button" class="ai-opt-btn" data-concern="hydration">Glass Skin Hydration</button>
-                    <button type="button" class="ai-opt-btn" data-concern="pigmentation">Dark Spots &amp; Glow</button>
-                    <button type="button" class="ai-opt-btn" data-concern="aging">Anti-Aging &amp; Collagen</button>
-                    <button type="button" class="ai-opt-btn" data-concern="barrier">Barrier Defense &amp; Calming</button>
+                    <button type="button" class="ai-opt-btn squash-toggle active" data-concern="pores">Pores &amp; Sebum Control</button>
+                    <button type="button" class="ai-opt-btn squash-toggle" data-concern="hydration">Glass Skin Hydration</button>
+                    <button type="button" class="ai-opt-btn squash-toggle" data-concern="pigmentation">Dark Spots &amp; Glow</button>
+                    <button type="button" class="ai-opt-btn squash-toggle" data-concern="aging">Anti-Aging &amp; Collagen</button>
+                    <button type="button" class="ai-opt-btn squash-toggle" data-concern="barrier">Barrier Defense &amp; Calming</button>
                 </div>
             </div>
 
             <div class="ai-step-group">
                 <label class="ai-step-label">3. Regimen Preference</label>
                 <div class="ai-options-grid" id="aiTierOptions">
-                    <button type="button" class="ai-opt-btn active" data-tier="clinical">Clinical &amp; K-Beauty</button>
-                    <button type="button" class="ai-opt-btn" data-tier="luxury">Haute Luxury &amp; Couture</button>
-                    <button type="button" class="ai-opt-btn" data-tier="value">Value Dermatological</button>
+                    <button type="button" class="ai-opt-btn squash-toggle active" data-tier="clinical">Clinical &amp; K-Beauty</button>
+                    <button type="button" class="ai-opt-btn squash-toggle" data-tier="luxury">Haute Luxury &amp; Couture</button>
+                    <button type="button" class="ai-opt-btn squash-toggle" data-tier="value">Value Dermatological</button>
                 </div>
             </div>
 
-            <button class="btn-generate-routine" id="btnGenerateRoutine">
-                Generate Algorithmic Regimen &rarr;
+            <button type="button" class="btn-generate-routine" id="btnGenerateRoutine">
+                <span class="btn-label">Generate Algorithmic Regimen &rarr;</span>
             </button>
 
             <div class="ai-results-container" id="aiResultsContainer" style="display: none;">
                 <div class="ai-results-header">
-                    <span class="ai-compatibility-tag" id="aiCompatibilityScore">98% Compatibility Match</span>
+                    <span class="ai-compatibility-tag text-decode-target" id="aiCompatibilityScore">98% Compatibility Match</span>
                     <h4 class="ai-regimen-name" id="aiRegimenName">Targeted Pore Refining &amp; Hydration Protocol</h4>
                 </div>
                 <div class="ai-recommended-cards" id="aiRecommendedCards">
@@ -558,9 +707,9 @@
                 <div class="ai-routine-footer">
                     <div class="ai-routine-total">
                         <span class="ai-total-label">Complete 3-Step Regimen:</span>
-                        <span class="ai-total-price" id="aiRoutineTotalPrice">₹0</span>
+                        <span class="ai-total-price" id="aiRoutineTotalPrice">&#8377;0</span>
                     </div>
-                    <button class="btn-add-routine-bag" id="btnAddRoutineToBag">
+                    <button type="button" class="btn-add-routine-bag magnetic-btn" id="btnAddRoutineToBag">
                         Add All 3 Items to Bag
                     </button>
                 </div>
@@ -569,21 +718,21 @@
     </div>
 
     <!-- Floating Back to Top Button -->
-    <button class="back-to-top" id="backToTopBtn" aria-label="Back to top" title="Back to top">
+    <button type="button" class="back-to-top magnetic-btn" id="backToTopBtn" aria-label="Back to top" title="Back to top">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="m18 15-6-6-6 6"/>
         </svg>
     </button>
 
-    <!-- Notification Toast -->
-    <div class="toast-bar" id="toastBar"></div>
+    <!-- Physics Toast Stack -->
+    <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
     <!-- Production Footer -->
     <footer class="site-footer">
         <div class="footer-upper">
             <div class="footer-col brand-col">
                 <span class="footer-logo">GLOWCART</span>
-                <p>An open-source, full-stack e-commerce engineering project built by Mayank Chauhan. Simulating 100+ luxury beauty items, real-time inventory locking, and AI skincare protocols.</p>
+                <p>An open-source, full-stack e-commerce engineering project built by Mayank Chauhan. Simulating 105 luxury beauty items, real-time inventory locking, and AI skincare protocols.</p>
                 <div class="footer-security-badges">
                     <span>Portfolio Project</span> &bull;
                     <span>Non-Commercial Demo</span> &bull;
@@ -594,16 +743,16 @@
             <div class="footer-col">
                 <h4>Shop Categories</h4>
                 <ul>
-                    <li><a href="#catalogSection" onclick="filterByCategory('skincare')">Skincare Serums & Sunscreens</a></li>
-                    <li><a href="#catalogSection" onclick="filterByCategory('makeup')">Couture Lipsticks & Foundations</a></li>
-                    <li><a href="#catalogSection" onclick="filterByCategory('haircare')">Salon Hair Treatments & Oils</a></li>
-                    <li><a href="#catalogSection" onclick="filterByCategory('fragrance')">Luxury Eau de Parfums</a></li>
-                    <li><a href="#catalogSection" onclick="filterByCategory('bath')">Body Butters & Shower Elixirs</a></li>
+                    <li><a href="#catalogSection" onclick="filterByCategory('skincare'); return false;">Skincare Serums &amp; Sunscreens</a></li>
+                    <li><a href="#catalogSection" onclick="filterByCategory('makeup'); return false;">Couture Lipsticks &amp; Foundations</a></li>
+                    <li><a href="#catalogSection" onclick="filterByCategory('haircare'); return false;">Salon Hair Treatments &amp; Oils</a></li>
+                    <li><a href="#catalogSection" onclick="filterByCategory('fragrance'); return false;">Luxury Eau de Parfums</a></li>
+                    <li><a href="#catalogSection" onclick="filterByCategory('bath'); return false;">Body Butters &amp; Shower Elixirs</a></li>
                 </ul>
             </div>
 
             <div class="footer-col">
-                <h4>Engineering & API</h4>
+                <h4>Engineering &amp; API</h4>
                 <ul>
                     <li><a href="/swagger-ui.html" target="_blank">Interactive Swagger Docs</a></li>
                     <li><a href="/v3/api-docs" target="_blank">OpenAPI 3.0 Contract</a></li>
@@ -623,6 +772,6 @@
         </div>
     </footer>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=3"></script>
 </body>
 </html>
